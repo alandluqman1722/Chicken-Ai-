@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveVote Pro | Presentation Feedback</title>
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Plus+Jakarta+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --accent: #00f2ff;
+            --accent-secondary: #7000ff;
+            --glass: rgba(15, 15, 25, 0.7);
+            --neon-border: rgba(0, 242, 255, 0.3);
+        }
+
+        body {
+            background: radial-gradient(circle at 0% 0%, #0a0a1a 0%, #020205 100%);
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Glassmorphism Effect */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        .neon-glow {
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 15px var(--neon-border), inset 0 0 5px var(--neon-border);
+        }
+
+        /* Animated Background */
+        .bg-glow {
+            position: fixed;
+            width: 40vw; height: 40vw;
+            background: radial-gradient(circle, rgba(112, 0, 255, 0.15) 0%, transparent 70%);
+            top: -10vw; right: -10vw;
+            z-index: -1;
+            filter: blur(80px);
+            animation: pulse 8s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        .btn-vote {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-vote:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: var(--accent);
+        }
+
+        /* Multilingual Transition */
+        .lang-transition {
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .rtl { direction: rtl; }
+        
+        .tab-content { display: none; }
+        .tab-active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<!-- NAVIGATION -->
+<nav class="p-6 flex justify-between items-center glass sticky top-0 z-50">
+    <div class="flex items-center space-x-3">
+        <div class="w-4 h-4 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_10px_#00f2ff]"></div>
+        <h1 class="orbitron text-xl font-bold tracking-tighter uppercase">LiveVote <span class="text-cyan-400">Pro</span></h1>
+    </div>
+    <div class="flex items-center gap-4">
+        <div id="current-lang" class="text-xs bg-white/10 px-3 py-1 rounded-full orbitron border border-white/20">EN</div>
+        <button onclick="switchTab('admin-login')" class="btn-ghost text-xs hover:text-cyan-400 transition">ADMIN</button>
+    </div>
+</nav>
+
+<main class="container mx-auto px-4 py-10">
+
+    <!-- 1. VOTING VIEW -->
+    <section id="vote-view" class="tab-content tab-active max-w-2xl mx-auto">
+        <div class="glass p-10 rounded-[2.5rem] text-center neon-glow">
+            <h2 id="ui-title" class="orbitron text-3xl font-bold mb-3">Project Presentation</h2>
+            <p id="ui-desc" class="text-gray-400 mb-10">Select your feedback level below.</p>
+            
+            <div id="vote-grid" class="grid grid-cols-2 gap-5">
+                <button onclick="castVote('excellent')" class="btn-vote p-8 rounded-3xl glass hover:bg-emerald-500/10 group">
+                    <span class="text-5xl block mb-3">💎</span>
+                    <span id="ui-excellent" class="font-bold text-lg text-emerald-400 uppercase tracking-widest">Excellent</span>
+                </button>
+                <button onclick="castVote('good')" class="btn-vote p-8 rounded-3xl glass hover:bg-cyan-500/10 group">
+                    <span class="text-5xl block mb-3">🚀</span>
+                    <span id="ui-good" class="font-bold text-lg text-cyan-400 uppercase tracking-widest">Good</span>
+                </button>
+                <button onclick="castVote('average')" class="btn-vote p-8 rounded-3xl glass hover:bg-amber-500/10 group">
+                    <span class="text-5xl block mb-3">⚡</span>
+                    <span id="ui-average" class="font-bold text-lg text-amber-400 uppercase tracking-widest">Average</span>
+                </button>
+                <button onclick="castVote('bad')" class="btn-vote p-8 rounded-3xl glass hover:bg-rose-500/10 group">
+                    <span class="text-5xl block mb-3">🌑</span>
+                    <span id="ui-bad" class="font-bold text-lg text-rose-400 uppercase tracking-widest">Bad</span>
+                </button>
+            </div>
+
+            <div id="voted-msg" class="hidden py-10 animate__animated animate__fadeIn">
+                <div class="text-6xl mb-4">✅</div>
+                <h3 id="ui-voted" class="text-2xl orbitron font-bold">You have already voted!</h3>
+                <p class="text-gray-400 mt-2">Thank you for your feedback.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. ADMIN LOGIN -->
+    <section id="admin-login" class="tab-content max-w-sm mx-auto">
+        <div class="glass p-8 rounded-3xl text-center">
+            <h2 class="orbitron text-xl mb-6">Security Access</h2>
+            <input type="password" id="admin-pass" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl mb-4 focus:outline-none focus:border-cyan-400" placeholder="Password">
+            <button onclick="verifyAdmin()" class="w-full bg-cyan-600 hover:bg-cyan-500 py-4 rounded-xl font-bold transition">ACCESS DASHBOARD</button>
+            <p id="login-error" class="text-rose-500 text-xs mt-3 hidden">Incorrect Password</p>
+        </div>
+    </section>
+
+    <!-- 3. ADMIN DASHBOARD -->
+    <section id="admin-dashboard" class="tab-content max-w-6xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Live Chart -->
+                <div class="glass p-8 rounded-[2rem] h-[450px]">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="orbitron text-lg uppercase tracking-wider text-cyan-400">Real-Time Analytics</h3>
+                        <span id="total-voters" class="text-xs bg-white/10 px-3 py-1 rounded-full">Total: 0</span>
+                    </div>
+                    <canvas id="resultsChart"></canvas>
+                </div>
+                
+                <!-- Quick Stats -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="glass p-5 rounded-2xl border-l-4 border-emerald-500">
+                        <p class="text-[10px] text-gray-400 uppercase">Excellent</p>
+                        <p id="count-excellent" class="text-2xl font-bold orbitron">0</p>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border-l-4 border-cyan-500">
+                        <p class="text-[10px] text-gray-400 uppercase">Good</p>
+                        <p id="count-good" class="text-2xl font-bold orbitron">0</p>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border-l-4 border-amber-500">
+                        <p class="text-[10px] text-gray-400 uppercase">Average</p>
+                        <p id="count-average" class="text-2xl font-bold orbitron">0</p>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border-l-4 border-rose-500">
+                        <p class="text-[10px] text-gray-400 uppercase">Bad</p>
+                        <p id="count-bad" class="text-2xl font-bold orbitron">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Sidebar -->
+            <div class="space-y-6">
+                <div class="glass p-8 rounded-[2rem] text-center neon-glow">
+                    <h3 class="orbitron text-xs mb-4 uppercase text-gray-400">Scan to Vote</h3>
+                    <div id="qrcode" class="bg-white p-3 rounded-2xl inline-block shadow-xl"></div>
+                    <button onclick="downloadQR()" class="block w-full mt-6 text-xs text-cyan-400 hover:underline">Download QR Code</button>
+                </div>
+
+                <div class="glass p-6 rounded-[2rem] space-y-4">
+                    <button onclick="resetData()" class="w-full py-3 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-bold hover:bg-rose-500/10 transition uppercase">Reset Results</button>
+                    <button onclick="window.print()" class="w-full py-3 rounded-xl bg-white/5 text-xs uppercase font-bold hover:bg-white/10 transition">Export Report</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // --- MULTILINGUAL ENGINE ---
+    const langs = {
+        en: { title: "Project Presentation", desc: "Select your feedback level below.", excellent: "Excellent", good: "Good", average: "Average", bad: "Bad", voted: "You have already voted!", dir: "ltr" },
+        ku: { title: "پێشکەشکردنی پڕۆژە", desc: "تکایە دەنگ بدە لەسەر ئاستی پڕۆژەکە.", excellent: "ناوازە", good: "باش", average: "مامناوەند", bad: "خراپ", voted: "تۆ پێشتر دەنگت داوە!", dir: "rtl" },
+        ar: { title: "عرض المشروع", desc: "يرجى اختيار مستوى التقييم أدناه.", excellent: "ممتاز", good: "جيد", average: "متوسط", bad: "سيء", voted: "لقد قمت بالتصويت بالفعل!", dir: "rtl" },
+        tr: { title: "Proje Sunumu", desc: "Aşağıdan geri bildirim seviyenizi seçin.", excellent: "Mükemmel", good: "İyi", average: "Orta", bad: "Kötü", voted: "Zaten oy kullandınız!", dir: "ltr" }
+    };
+
+    let currentLangIdx = 0;
+    const langKeys = ['en', 'ku', 'ar', 'tr'];
+
+    function updateLanguage() {
+        const key = langKeys[currentLangIdx];
+        const data = langs[key];
+        
+        document.body.className = data.dir === 'rtl' ? 'rtl' : '';
+        document.getElementById('current-lang').innerText = key.toUpperCase();
+        document.getElementById('ui-title').innerText = data.title;
+        document.getElementById('ui-desc').innerText = data.desc;
+        document.getElementById('ui-excellent').innerText = data.excellent;
+        document.getElementById('ui-good').innerText = data.good;
+        document.getElementById('ui-average').innerText = data.average;
+        document.getElementById('ui-bad').innerText = data.bad;
+        document.getElementById('ui-voted').innerText = data.voted;
+
+        currentLangIdx = (currentLangIdx + 1) % langKeys.length;
+    }
+
+    setInterval(updateLanguage, 20000); // 20s switch
+    updateLanguage();
+
+    // --- DATA & VOTE LOGIC ---
+    let votes = JSON.parse(localStorage.getItem('project_votes')) || { excellent: 0, good: 0, average: 0, bad: 0 };
+    
+    function castVote(type) {
+        if(localStorage.getItem('user_voted')) {
+            showVotedState();
+            return;
+        }
+
+        votes[type]++;
+        localStorage.setItem('project_votes', JSON.stringify(votes));
+        localStorage.setItem('user_voted', 'true');
+        showVotedState();
+        updateAdminStats();
+    }
+
+    function showVotedState() {
+        document.getElementById('vote-grid').classList.add('hidden');
+        document.getElementById('ui-desc').classList.add('hidden');
+        document.getElementById('voted-msg').classList.remove('hidden');
+    }
+
+    // --- ADMIN LOGIC ---
+    function verifyAdmin() {
+        const pass = document.getElementById('admin-pass').value;
+        if(pass === 'admin2006') {
+            switchTab('admin-dashboard');
+            initChart();
+            updateAdminStats();
+        } else {
+            document.getElementById('login-error').classList.remove('hidden');
+        }
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('tab-active'));
+        document.getElementById(tabId).classList.add('tab-active');
+    }
+
+    let resultsChart;
+    function initChart() {
+        const ctx = document.getElementById('resultsChart').getContext('2d');
+        resultsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['EXCELLENT', 'GOOD', 'AVERAGE', 'BAD'],
+                datasets: [{
+                    data: [votes.excellent, votes.good, votes.average, votes.bad],
+                    backgroundColor: ['#10b981', '#06b6d4', '#f59e0b', '#f43f5e'],
+                    borderRadius: 12,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { family: 'Orbitron' } } }
+                }
+            }
+        });
+    }
+
+    function updateAdminStats() {
+        const total = votes.excellent + votes.good + votes.average + votes.bad;
+        document.getElementById('total-voters').innerText = `Total: ${total}`;
+        document.getElementById('count-excellent').innerText = votes.excellent;
+        document.getElementById('count-good').innerText = votes.good;
+        document.getElementById('count-average').innerText = votes.average;
+        document.getElementById('count-bad').innerText = votes.bad;
+
+        if(resultsChart) {
+            resultsChart.data.datasets[0].data = [votes.excellent, votes.good, votes.average, votes.bad];
+            resultsChart.update();
+        }
+    }
+
+    function resetData() {
+        if(confirm("Confirm reset? All voting data will be permanently cleared.")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    // --- QR CODE GENERATION ---
+    window.onload = () => {
+        new QRCode(document.getElementById("qrcode"), {
+            text: window.location.href,
+            width: 180,
+            height: 180,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+        
+        if(localStorage.getItem('user_voted')) showVotedState();
+    };
+
+    function downloadQR() {
+        const img = document.querySelector("#qrcode img");
+        const link = document.createElement("a");
+        link.href = img.src;
+        link.download = "Vote_QR_Code.png";
+        link.click();
+    }
+</script>
+
+</body>
+</html>
